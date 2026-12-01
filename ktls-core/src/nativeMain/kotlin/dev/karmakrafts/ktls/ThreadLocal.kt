@@ -18,27 +18,48 @@
 
 package dev.karmakrafts.ktls
 
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
+import kotlinx.atomicfu.locks.ReentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.ref.WeakReference
 import kotlin.native.concurrent.ThreadLocal as KNThreadLocal
 
+@PublishedApi
+internal val tlsFactories: HashMap<WeakReference<Any>, () -> Any?> = HashMap()
+
+@PublishedApi
+internal val tlsFactoriesLock: ReentrantLock = ReentrantLock()
+
+@PublishedApi
 @KNThreadLocal
-private val tls: HashMap<WeakReference<Any>, Any?> = HashMap()
+internal val tls: HashMap<WeakReference<Any>, Any?> = HashMap()
 
 @PublishedApi
 internal fun cleanDeadRefs() {
     tls -= tls.keys.filter { ref -> ref.get() == null }.toSet()
+    tlsFactoriesLock.withLock {
+        tlsFactories -= tlsFactories.keys.filter { ref -> ref.get() == null }.toSet()
+    }
 }
 
 @PublishedApi
-internal value class NativeThreadLocal<T>(
-    val ref: WeakReference<Any> = WeakReference(Any())
-) : ThreadLocal<T> {
+internal class NativeThreadLocal<T> : ThreadLocal<T> {
+    private val refObject: Any = Any()
+    val ref: WeakReference<Any> = WeakReference(refObject)
+
     @Suppress("UNCHECKED_CAST")
     override var value: T
-        get() = tls[ref] as T
+        get() {
+            if (ref in tls) return tls[ref] as T
+            val factory = tlsFactoriesLock.withLock {
+                checkNotNull(tlsFactories[ref]) {
+                    "Missing thread local factory for default value"
+                }
+            }
+            val value = factory()
+            tls[ref] = value
+            return value as T
+        }
         set(value) {
             tls[ref] = value
         }
@@ -51,11 +72,12 @@ public actual inline fun <T> ThreadLocal(): ThreadLocal<T> {
 }
 
 public actual inline fun <T> ThreadLocal(crossinline initialValue: () -> T): ThreadLocal<T> {
-    contract {
-        callsInPlace(initialValue, InvocationKind.EXACTLY_ONCE)
-    }
     cleanDeadRefs()
-    return NativeThreadLocal<T>().apply {
-        value = initialValue()
+    val local = NativeThreadLocal<T>()
+    tlsFactoriesLock.withLock {
+        tlsFactories[local.ref] = {
+            initialValue()
+        }
     }
+    return local
 }

@@ -88,6 +88,11 @@ kotlin {
         }
     }
     sourceSets {
+        nativeMain {
+            dependencies {
+                implementation(libs.kotlinx.atomicfu)
+            }
+        }
         commonTest {
             dependencies {
                 implementation(libs.kotlin.test)

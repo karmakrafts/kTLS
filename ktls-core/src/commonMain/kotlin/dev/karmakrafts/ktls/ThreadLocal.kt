@@ -49,10 +49,9 @@ public expect inline fun <T> ThreadLocal(): ThreadLocal<T>
 /**
  * Creates a thread-local container initialized using [initialValue].
  *
- * On JVM and Android, [initialValue] is invoked lazily for each thread when its value is first read,
- * unless a value has already been assigned on that thread. On Kotlin/Native, it is invoked immediately
- * and initializes only the creating thread's value; other threads must assign their own value before
- * reading it. On JavaScript and WebAssembly, it is invoked immediately to initialize the single stored value.
+ * On JVM, Android and Kotlin/Native, [initialValue] is invoked lazily for each thread when its value is
+ * first read, unless a value has already been assigned on that thread. On JavaScript and WebAssembly,
+ * it is invoked immediately to initialize the single stored value.
  *
  * @param T the type of value to store.
  * @param initialValue supplies the initial value according to the platform's initialization behavior.

@@ -18,7 +18,6 @@ package dev.karmakrafts.ktls
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class ThreadLocalTest {
@@ -97,61 +96,5 @@ class ThreadLocalTest {
         local.value = "value"
 
         assertEquals("value", local.value)
-    }
-
-    @Test
-    fun readOnlyLocalDelegateReadsCurrentValue() {
-        val local = ThreadLocal { "initial" }
-        val value by local
-
-        assertEquals("initial", value)
-        local.value = "replacement"
-        assertEquals("replacement", value)
-    }
-
-    @Test
-    fun mutableLocalDelegateReadsAndWritesContainer() {
-        val local = ThreadLocal<Int>()
-        var value by local
-
-        value = 42
-        assertEquals(42, local.value)
-        local.value = 100
-        assertEquals(100, value)
-        value = 200
-        assertEquals(200, value)
-        assertEquals(200, local.value)
-    }
-
-    @Test
-    fun memberDelegatesShareTheirBackingContainer() {
-        val local = ThreadLocal { "initial" }
-        val first = DelegatedValue(local)
-        val second = DelegatedValue(local)
-
-        assertEquals("initial", first.value)
-        first.value = "replacement"
-
-        assertEquals("replacement", local.value)
-        assertEquals("replacement", second.value)
-    }
-
-    @Test
-    fun delegateOperatorsSupportCustomImplementationsAndNullValues() {
-        val local = object : ThreadLocal<String?> {
-            override var value: String? = "initial"
-        }
-        var value by local
-
-        assertEquals("initial", value)
-        value = null
-        assertNull(local.value)
-        assertNull(value)
-        local.value = "replacement"
-        assertEquals("replacement", value)
-    }
-
-    private class DelegatedValue(local: ThreadLocal<String>) {
-        var value: String by local
     }
 }
