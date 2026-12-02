@@ -46,7 +46,7 @@ subprojects {
 
     publishing {
         apache2License()
-        setRepository("github.com", "karmakrafts/Karbide")
+        setRepository("github.com", "karmakrafts/kTLS")
         with(GitLabCI) { karmaKraftsDefaults() }
     }
 
